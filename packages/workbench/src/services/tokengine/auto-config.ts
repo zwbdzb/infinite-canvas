@@ -6,8 +6,10 @@ import { defaultCallScriptId, guessCapability } from "@workbench/lib/model-utils
 import { network } from "@workbench/services/network/runtime";
 import { encodeGroupModel, findGroupModel, updateChannels, useConfigStore } from "@workbench/stores/use-config-store";
 
-const TOKENGINE_BASE_URL = "https://tokengine.hanyoai.com";
-const TOKENGINE_TOKEN_URL = `${TOKENGINE_BASE_URL}/console/token`;
+const TOKENGINE_ORIGINS = new Set([
+    "https://tokengine.hanyoai.com",
+    "https://tokengine-t.hanyoai.com",
+]);
 const CHANNEL_ID = "tokengine";
 const CHANNEL_NAME = "tokengine";
 const GROUP_ID = "tokengine-internal";
@@ -58,8 +60,8 @@ async function fetchTokenKey(tokenId: number) {
     return data.key.startsWith("sk-") ? data.key : `sk-${data.key}`;
 }
 
-async function fetchModels(apiKey: string) {
-    const response = await fetch(network.url(`${TOKENGINE_BASE_URL}/v1/models`), { headers: { Authorization: `Bearer ${apiKey}` }, cache: "no-store" });
+async function fetchModels(apiKey: string, baseUrl: string) {
+    const response = await fetch(network.url(`${baseUrl}/v1/models`), { headers: { Authorization: `Bearer ${apiKey}` }, cache: "no-store" });
     if (!response.ok) throw new Error("TOKENGINE_MODELS_FAILED");
     const payload = await response.json() as { data?: TokengineModel[] };
     if (!Array.isArray(payload.data)) throw new Error("TOKENGINE_MODELS_FAILED");
@@ -89,7 +91,9 @@ function tokengineModels(models: TokengineModel[]): ChannelModel[] {
  * 只更新 id 为 tokengine 的托管渠道，其他渠道和分组保持不变。
  */
 export async function syncTokengineModels() {
-    if (location.origin !== TOKENGINE_BASE_URL) return;
+    const tokengineBaseUrl = location.origin;
+    if (!TOKENGINE_ORIGINS.has(tokengineBaseUrl)) return;
+    const tokengineTokenUrl = `${tokengineBaseUrl}/console/token`;
     try {
         const token = await findInternalToken();
         if (token === undefined) return;
@@ -97,7 +101,7 @@ export async function syncTokengineModels() {
             toast.warning("目前暂无 Key，请前往 Tokengine 创建令牌", {
                 ...workbenchMessageOptions.warning,
                 duration: 8000,
-                action: { label: "创建令牌", onClick: () => window.open(TOKENGINE_TOKEN_URL, "_blank", "noopener,noreferrer") },
+                action: { label: "创建令牌", onClick: () => window.open(tokengineTokenUrl, "_blank", "noopener,noreferrer") },
             });
             return;
         }
@@ -105,15 +109,15 @@ export async function syncTokengineModels() {
         if (apiKey === undefined) return;
 
         const draftGroup: ModelGroup = { id: GROUP_ID, name: GROUP_NAME, apiKey, hasApiKey: true, models: [] };
-        const models = tokengineModels(await fetchModels(apiKey));
+        const models = tokengineModels(await fetchModels(apiKey, tokengineBaseUrl));
         const managedGroup: ModelGroup = { ...draftGroup, models };
 
         const before = useConfigStore.getState().config;
         const current = before.channels;
         const existing = current.find((channel) => channel.id === CHANNEL_ID);
         const channel = existing
-            ? { ...existing, name: CHANNEL_NAME, baseUrl: TOKENGINE_BASE_URL, groups: existing.groups.some((group) => group.id === GROUP_ID) ? existing.groups.map((group) => group.id === GROUP_ID ? managedGroup : group) : [...existing.groups, managedGroup] }
-            : { id: CHANNEL_ID, name: CHANNEL_NAME, baseUrl: TOKENGINE_BASE_URL, groups: [managedGroup] };
+            ? { ...existing, name: CHANNEL_NAME, baseUrl: tokengineBaseUrl, groups: existing.groups.some((group) => group.id === GROUP_ID) ? existing.groups.map((group) => group.id === GROUP_ID ? managedGroup : group) : [...existing.groups, managedGroup] }
+            : { id: CHANNEL_ID, name: CHANNEL_NAME, baseUrl: tokengineBaseUrl, groups: [managedGroup] };
         const nextChannels = existing ? current.map((item) => item.id === CHANNEL_ID ? channel : item) : [...current, channel];
         await updateChannels(nextChannels);
 
