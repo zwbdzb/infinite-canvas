@@ -30,4 +30,7 @@ export async function startBrowser() {
     initializeModels(createBrowserModels());
     const { createBrowserPlugins } = await import("../services/plugins/browser");
     initializePlugins(createBrowserPlugins());
+    // 自动配置依赖已经初始化完成的 storage、network 和 use-config-store，必须等启动流程结束后再加载。
+    const { syncTokengineModels } = await import("../services/tokengine/auto-config");
+    void syncTokengineModels();
 }
