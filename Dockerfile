@@ -1,5 +1,6 @@
 # 构建 Vite 前端产物。
 FROM node:24-bookworm-slim AS web-build
+ARG VITE_BASE
 
 RUN npm install --global pnpm@12.6.0
 

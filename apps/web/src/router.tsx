@@ -12,7 +12,7 @@ import HomePage from "@infinite-canvas/workbench/pages/home";
 import NotFound from "@infinite-canvas/workbench/pages/not-found";
 import PromptsPage from "@infinite-canvas/workbench/pages/prompts";
 
-export const router = createBrowserRouter([
+const routes = [
     {
         element: (
             <UserLayout>
@@ -32,4 +32,8 @@ export const router = createBrowserRouter([
             { path: "*", element: <NotFound /> },
         ],
     },
-]);
+];
+
+const basename = import.meta.env.BASE_URL.replace(/\/$/, "") || "/";
+
+export const router = createBrowserRouter(routes, { basename });

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import type { ModelChannel } from "@infinite-canvas/shared/channels";
 import { channelSponsors, type ChannelSponsor } from "@workbench/constant/channel-sponsors";
+import { publicUrl } from "@workbench/lib/public-url";
 import { createModelChannel, createModelGroup, normalizeChannelModels, updateChannels, useConfigStore } from "@workbench/stores/use-config-store";
 import { FadeContent, MOTION_TAB_SPRING, SpotlightCard } from "@workbench/components/ui/react-bits";
 import { workbenchMessageOptions } from "@workbench/components/ui/sonner";
@@ -165,7 +166,7 @@ function ChannelSponsorPicker({ onPick }: { onPick: (sponsor: ChannelSponsor) =>
             {channelSponsors.map((sponsor) => {
                 return <SpotlightCard key={sponsor.id} className="flex min-w-0 items-center rounded-xl border border-(--channel-line) transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-(--settings-hover)">
                     <button type="button" onClick={() => onPick(sponsor)} className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left">
-                        <span className="flex h-10 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg px-2 dark:bg-stone-200"><img src={sponsor.logo} alt="" fetchPriority="high" className="h-7 max-w-full object-contain" /></span>
+                        <span className="flex h-10 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg px-2 dark:bg-stone-200"><img src={publicUrl(sponsor.logo)} alt="" fetchPriority="high" className="h-7 max-w-full object-contain" /></span>
                         <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-semibold">{sponsor.name}</span>
                             <span className="mt-0.5 block truncate text-xs text-(--channel-secondary)">{sponsorHost(sponsor.baseUrl)} · {sponsor.description}</span>

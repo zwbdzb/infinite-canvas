@@ -2,6 +2,7 @@ import { network } from "@workbench/services/network/runtime";
 import { strFromU8 } from "fflate";
 
 import { createZip, readZip } from "@workbench/lib/zip";
+import { publicUrl } from "@workbench/lib/public-url";
 import { modelCapabilities, type CallScript, type ModelCapability } from "@infinite-canvas/shared/models";
 
 type ScriptEntry = {
@@ -21,7 +22,7 @@ export async function createCallScriptArchive(scripts: CallScript[]) {
         const entry: ScriptEntry = { id: script.id, name: script.name, description: script.description, invertInDark: script.invertInDark, capability: script.capability, source: `scripts/${index}/main.js` };
         files.push({ name: entry.source, data: script.source });
         if (script.logo) {
-            const response = await fetch(network.url(script.logo));
+            const response = await fetch(network.url(publicUrl(script.logo)));
             if (!response.ok) throw new Error("脚本包导出失败，请检查 Logo 是否可读取后重试");
             const logo = await response.blob();
             entry.logo = { path: `scripts/${index}/logo`, mimeType: logo.type };
