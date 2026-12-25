@@ -749,7 +749,7 @@ const videoFixtures: VideoFixture[] = [
             steps: [{
                 method: "post", url: root + "/v1/videos", headers: bearer,
                 data: id === "openai-video" ? [
-                    ["model", "test-model"], ["prompt", "测试提示词"], ["seconds", "6"], ["size", "1280x720"],
+                    ["model", "test-model"], ["prompt", "测试提示词"], ["seconds", "6"], ["size", "1280x720"], ["aspect_ratio", "16:9"],
                     ["input_reference", { name: "reference.png", type: "image/png", text: "image" }],
                 ] : [
                     ["model", "test-model"], ["prompt", "测试提示词"], ["seconds", "6"], ["size", "1280x720"],
@@ -961,7 +961,7 @@ const videoFixtures: VideoFixture[] = [
 ];
 
 for (const video of videoFixtures) {
-    fixtures.push({
+    const fixture: Fixture = {
         id: video.id,
         cases: [
             video.create,
@@ -988,7 +988,19 @@ for (const video of videoFixtures) {
             },
             ...(video.invalid ? [{ name: "拒绝不支持的参考素材", input: video.invalid, steps: [], error: /SCRIPT_/ }] : []),
         ],
-    });
+    };
+    if (video.id === "openai-video") {
+        fixture.cases.push({
+            name: "兼容大写或 succeeded 完成状态与包装响应",
+            input: { taskId: "task-1" },
+            steps: [
+                { ...video.query, response: { code: "success", data: { id: "task-1", status: "SUCCESS", metadata: { url: videoUrl } } } },
+                { method: "get", url: root + "/v1/videos/task-1/content", headers: bearer, responseType: "blob", response: videoBlob },
+            ],
+            result: { status: "completed", result: videoBlob },
+        });
+    }
+    fixtures.push(fixture);
 }
 
 const wan = fixtures.find((fixture) => fixture.id === "wan-video")!;

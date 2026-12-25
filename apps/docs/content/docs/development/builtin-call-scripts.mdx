@@ -116,7 +116,7 @@ Kling 只选择「Kling 协议视频」，由是否连接图片决定创建路�
 另有以下通用或专用入口：
 
 - `Grok2API 协议视频`：`POST /v1/videos/generations`，用于 chenyme/grok2api；文生、单张首帧或多图参考，使用 `GET /v1/videos/{request_id}` 查询。
-- `Videos 协议视频`：`POST /v1/videos`，使用标准 `input_reference` 上传一张参考图；`GET /v1/videos/{id}` 查询，必要时从 `/{id}/content` 下载。适用于提供该格式的服务。
+- `Videos 协议视频`：`POST /v1/videos`，同时发送 `size` 与 `aspect_ratio`，使用标准 `input_reference` 上传一张参考图；`GET /v1/videos/{id}` 查询，兼容大小写与 `succeeded` 等完成状态，必要时从 `/{id}/content` 下载。适用于提供该格式的服务。
 - `Videos 扩展协议视频`：同为 `/v1/videos`，使用 `first_frame`、`image[]`、`video[]`、`audio[]` 等扩展文件字段，仅用于明确支持这些字段的服务。
 - 保留 Gemini 原生 Veo 和 Agnes 视频脚本；Agnes 的本地参考素材同样可通过对象存储转成公开链接。
 

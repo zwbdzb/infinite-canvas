@@ -198,7 +198,10 @@ function unwrap(payload) {
     }
     if (
         payload.error ||
-        (payload.code !== undefined && payload.code !== 0 && payload.code !== "0")
+        (payload.code !== undefined &&
+            payload.code !== 0 &&
+            payload.code !== "0" &&
+            payload.code !== "success")
     ) {
         throw new Error("video request failed");
     }
@@ -206,7 +209,11 @@ function unwrap(payload) {
 }
 if (taskId) {
     const state = unwrap(await utils.http.get("/videos/" + encodeURIComponent(taskId)));
-    if (state.status === "failed" || state.status === "cancelled") {
+    // 部分兼容服务会返回大写或 succeeded 状态，这里统一按小写判断。
+    const status = String(state.status || "").toLowerCase();
+    if (
+        ["failed", "failure", "error", "cancelled", "canceled", "expired"].includes(status)
+    ) {
         return { status: "failed" };
     }
     const url =
@@ -221,7 +228,7 @@ if (taskId) {
             result: { url },
         };
     }
-    if (state.status === "completed") {
+    if (["completed", "succeeded", "success", "done"].includes(status)) {
         return {
             status: "completed",
             result: await utils.http.get("/videos/" + encodeURIComponent(taskId) + "/content", {
@@ -241,6 +248,10 @@ form.set("prompt", prompt);
 form.set("seconds", options.seconds);
 if (options.size) {
     form.set("size", options.size);
+}
+// 部分兼容服务（如 Tokengine）按 aspect_ratio 识别画面比例。
+if (options.ratio && options.ratio !== "auto") {
+    form.set("aspect_ratio", options.ratio);
 }
 if (images.length) {
     form.append("input_reference", await utils.toBlob(images[0]), "reference.png");
