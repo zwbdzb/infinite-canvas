@@ -3,6 +3,7 @@
 ## Unreleased
 
 + [新增] 纯 Web 工作台在 Tokengine 域名下进入时，按当前登录账号的 internal 令牌自动配置 tokengine 渠道、模型和默认模型。
++ [调整] 右上角状态栏移除版本号与 GitHub 入口，改为显示当前 Tokengine 登录账号名称。
 
 ## v1.1.0 - 2026-12-19
 

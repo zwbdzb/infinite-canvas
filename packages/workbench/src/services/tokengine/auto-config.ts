@@ -24,6 +24,7 @@ type TokengineResponse<T> = { success?: boolean; data?: T };
 type TokengineToken = { id: number; group?: string; status?: number; expired_time?: number; unlimited_quota?: boolean; remain_quota?: number };
 type TokengineTokenPage = { items?: TokengineToken[]; total?: number; page_size?: number };
 type TokengineModel = { id?: string; model_type?: number; supported_endpoint_types?: string[] };
+type TokengineUser = { username?: string; display_name?: string };
 
 async function tokengineApi<T>(path: string, init?: RequestInit): Promise<T | undefined> {
     const response = await fetch(path, { ...init, credentials: "same-origin", cache: "no-store" });
@@ -84,6 +85,22 @@ function tokengineModels(models: TokengineModel[]): ChannelModel[] {
         if (!capability || capability === "audio") return [];
         return [{ name: id, capability, scriptId: scriptIdOf(id, capability, supported_endpoint_types) }];
     });
+}
+
+let userNamePromise: Promise<string | undefined> | undefined;
+
+/** 读取 Tokengine 当前登录账号的名称，仅在与 Tokengine 同源时可用；未登录或失败返回 undefined。 */
+export function loadTokengineUserName() {
+    userNamePromise ??= (async () => {
+        if (!TOKENGINE_ORIGINS.has(location.origin)) return undefined;
+        try {
+            const user = await tokengineApi<TokengineUser>("/api/user/self");
+            return user?.display_name?.trim() || user?.username?.trim() || undefined;
+        } catch {
+            return undefined;
+        }
+    })();
+    return userNamePromise;
 }
 
 /**
